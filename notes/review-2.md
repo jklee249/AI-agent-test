@@ -29,3 +29,31 @@
 
 ## 사람이 판단할 것
 - 15% 전환은 운영팀이 `bakery/settings.py:69`만 바꾸면 된다. 이번 변경은 그 설정을 건드리지 않았다.
+
+---
+
+# 두 번째 리뷰 — code-review (범위: `baseline-2`..`fixed-2`)
+
+결론: 필수 수정 없음. 문제 2 수정(커밋 1개 `171b974`)은 명세를 충족한다. 참고 2건뿐이다.
+
+담당 서브에이전트가 `code-review` 스킬의 두 축(Standards · Spec)을 직접 수행했다. 명세는 `docs/request-2.md` · `docs/rules-2.md` · `harness/CONTRACT-2.md`, 규칙은 `CLAUDE.md`와 smell 기준이다(이슈 트래커 없음). 담당이 직접 돌린 `check.py 2`(`--label` 없음)는 회귀 4/4 · 재현 3/3 · test_2_ids 3/3 통과였다. 테스트 · `harness/` · `bakery/`는 `baseline-2`에서 바뀌지 않았다.
+
+## Standards
+
+| 구분 | 파일:줄 | 무엇이 문제인가 | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `notes/FEATURE_MAP.md`(diff에 없음) | 규칙 위반은 아니다. 매핑은 이미 `pricing.py`를 「(새)」로 적어 두었다. `fixed-2` 이후 「(새)」 표기를 정리할지는 판단 사항이다. | 필요하면 「(새)」를 뗀다. 안 해도 된다. |
+| 참고 | `catalog/pricing.py:20-22` `unit_price` · `catalog/templatetags/member.py:14-16` `member_price` | smell 판단(Mysterious Name 가능성). `pricing.unit_price`(등급별 화면 단가)와 `pricing.member_price`(순수 계산)는 이름이 비슷하고 뷰의 지역변수 `unit_price`와도 겹친다. docstring이 차이를 설명한다. 필터 `member_price`는 위임만 하는 Middle Man 성격이 있으나 템플릿 API라 필요하다. | 바꾸지 않아도 된다. 바꾼다면 `unit_price`를 `display_unit_price` 같은 이름으로 한다. |
+
+문서화된 규칙(「폴더」 · 「공통 규칙」 · 「테스트 표준」 · 「이름 규칙」) 위반은 없다. 세 곳에 흩어져 있던 계산식이 `pricing.py` 한 곳으로 모여 Duplicated Code가 줄었다.
+
+## Spec
+
+| 구분 | 파일:줄 | 무엇이 문제인가 | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `catalog/pricing.py:20-22` | 해석 판단이다. `unit_price`는 할인율이 0보다 클 때만 회원가를 쓰고 아니면 정가를 그대로 쓴다. rules-2 P1(일반 등급은 모든 화면에서 정가)에 맞다. 다만 `member_price` 필터와 상세의 `member_price`는 일반 등급에 대해 `unit_price` 경로를 거치지 않는다. 지금은 일반 등급에 노출되지 않아 위반이 아니다. | 조치 불필요. 필요하면 노출 조건을 주석으로 남긴다. |
+| 참고 | `harness/CONTRACT-2.md` · `[범위]` | 담당은 `--label after`를 돌리지 않아 `[범위]` 줄을 직접 확인하지 못했다(추측). | 메인 대화의 `check.py 2 --label after`가 `[범위] 통과 — baseline-2 뒤 수정 파일 4개 중 4개 바뀜 · 범위 밖 0개`였다. |
+
+명세 대조: 완료 조건 1(P1~P4)과 2, 제약 1~4가 모두 충족이다. 장바구니 반올림과 주문의 `int(price*0.9)//10*10`이 `pricing.unit_price`로 통일됐고, 할인율은 `pricing.discount_rate`가 설정에서만 읽는다. `bakery/settings.py`는 10 그대로다. 범위 넘침(b)과 틀려 보이는 것(c)은 없다.
+
+축별 요약: Standards 지적 2건(필수 0 · 참고 2), Spec 지적 2건(필수 0 · 참고 2). 두 축 모두 가장 나쁜 것은 없다.

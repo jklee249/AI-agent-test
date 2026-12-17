@@ -27,3 +27,34 @@
 |---|---|---|---|
 | 필수 수정 | 없음 | 없음 | 없음 |
 | 참고 | `reservations/views.py:65-66` | 하루 범위 계산을 코드에서 직접 한다. `make_aware(combine(...))`로 0시와 다음 날 0시를 만들고, `pickup_at`과 같은 방식이라 일관된다. 동작 문제는 아니다. | 조치 필요 없음. |
+
+---
+
+# 두 번째 리뷰 — code-review (범위: `fixed-2`..`HEAD`)
+
+결론: 필수 수정 없음. 문제 3의 두 원인(휴무 요일 비교, 하루 한도 합계 범위)만 고쳤고 명세와 맞다. 참고 1건뿐이다.
+
+담당 서브에이전트가 `code-review` 스킬의 두 축(Standards · Spec)을 직접 수행했다. 명세는 `docs/request-3.md` · `docs/rules-3.md` · `harness/CONTRACT-3.md`, 규칙은 `CLAUDE.md`와 smell 기준이다(이슈 트래커 없음). 범위의 커밋은 `a9b539c 문제 3 수정` 하나이고 `reservations/views.py`(+6 −2)와 `notes/review-3.md`만 바뀌었다. 담당이 직접 돌린 `check.py 3`(`--label` 없음)은 회귀 7/7 · 재현 3/3 · test_3_ids 3/3 통과였다. `baseline-3` 뒤 `reservations/tests` · `harness/` · `CONTRACT-3.md`는 바뀌지 않았다.
+
+## Standards
+
+저장소 규칙(`CLAUDE.md`) 위반은 없다. 수정 파일이 확정 범위 안이고 seed · `diagnostics.py` · 테스트 도구는 그대로이며 안내 문구도 그대로다.
+
+| 구분 | 파일:줄 | 무엇이 문제인가 | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `reservations/views.py:41`, `:65-66` | smell 판단: Duplicated Code. `make_aware(datetime.combine(날짜, 시각))`이 `pickup_at` · `day_start` · `day_end`로 세 번 되풀이된다. 규칙 위반도 동작 문제도 아니다. | 선택 사항: 「그날 서울 0시」 계산을 작은 헬퍼로 뽑는다. 지금 규모(한 번 쓰는 두 줄)에서는 그대로 둬도 된다. |
+
+## Spec
+
+| 구분 | 파일:줄 | 무엇이 문제인가 | 고칠 방법 |
+|---|---|---|---|
+| 없음 | | | |
+
+명세 대조:
+- RP1: `views.py:51`이 `pickup_date.weekday()`와 `closed_weekday`(둘 다 0 = 월요일)를 비교한다. 월요일 거절 · 일요일 예약 완료가 규칙대로고 안내 문구는 그대로다.
+- RP6: `views.py:65-71`이 그날 서울 0시 이상, 다음 날 0시 미만 합계를 구한다. 10+3 > 12 거절 · 10+2 = 12 예약 완료가 맞다. 판정식과 「남은 수량」 문구는 그대로다.
+- 자정 경계: `TIME_ZONE="Asia/Seoul"` · `USE_TZ=True`이고 서울은 서머타임이 없어 하루 범위가 항상 24시간이다. 00:00 예약은 그날, 23:xx도 그날로 세고 다음 날 00:00은 제외한다. `daily_status()`(`status.py:25`)도 서울 날짜로 묶어 접수 판단과 「예약 현황」 표의 기준이 같다. 계산상 문제는 못 찾았다. 자정 전후 예약을 직접 넣어 본 것은 아니므로 코드 읽기 기반이고, 실행 확인은 「추측」이다.
+- 제약 1(우선순위) · 제약 2(저장과 알림): 그대로다. 범위 넘침(b)과 틀려 보이는 것(c)은 없다.
+- `[범위]`는 담당이 `--label` 금지라 직접 보지 못했다. 메인 대화의 `check.py 3 --label after --base fixed-2`가 `[범위] 통과 — fixed-2 뒤 수정 파일 1개 중 1개 바뀜 · 범위 밖 0개`였다.
+
+축별 요약: Standards 지적 1건(필수 0 · 참고 1), Spec 지적 0건. 가장 나쁜 것은 없다.
